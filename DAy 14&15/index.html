@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Improved Dictionary App</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin: 20px;
+        }
+
+        input,
+        button {
+            margin: 10px;
+            padding: 10px;
+            font-size: 16px;
+        }
+
+        #definition {
+            text-align: left; /* Align definition text to the left */
+            margin: 20px auto;
+            max-width: 600px;
+            padding: 15px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            min-height: 50px; /* Ensure space for the result */
+        }
+        
+        .error {
+            color: red;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h2>Dictionary App 📚</h2>
+    <input type="text" id="word" placeholder="Enter a word" autofocus>
+    <button id="getDefinition">Get Definition</button>
+    
+    <div id="definition">Enter a word and click 'Get Definition' or press Enter.</div>
+
+    <script>
+        const wordInput = document.getElementById("word");
+        const getDefinitionButton = document.getElementById("getDefinition");
+        const definitionOutput = document.getElementById("definition");
+        
+        // Helper function to reset the output display
+        function displayMessage(message, isError = false) {
+            definitionOutput.innerText = message;
+            definitionOutput.className = isError ? 'error' : '';
+        }
+
+        async function fetchDefinition() {
+            const word = wordInput.value.trim(); // Trim whitespace
+            
+            if (!word) {
+                displayMessage("Please enter a word before searching.", true);
+                return;
+            }
+
+            displayMessage("Loading definition..."); // User feedback
+            
+            try {
+                const response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word}`);
+                
+                if (!response.ok) {
+                    // This handles 404/not found errors from the API
+                    const errorData = await response.json();
+                    if (errorData.title === "No Definitions Found") {
+                        displayMessage(`'${word}' not found. Please check your spelling.`, true);
+                    } else {
+                        displayMessage(`An API error occurred: ${errorData.title || response.statusText}`, true);
+                    }
+                    return;
+                }
+                
+                const data = await response.json();
+                
+                // Extract the first word, part of speech, and definition
+                const wordFound = data[0].word;
+                const partOfSpeech = data[0].meanings[0].partOfSpeech;
+                const definition = data[0].meanings[0].definitions[0].definition;
+                
+                definitionOutput.innerHTML = `
+                    <p><strong>Word:</strong> ${wordFound}</p>
+                    <p><strong>Part of Speech:</strong> ${partOfSpeech}</p>
+                    <p><strong>Definition:</strong> ${definition}</p>
+                `;
+                definitionOutput.className = '';
+
+            } catch (error) {
+                console.error("Fetch error:", error);
+                displayMessage("A network error occurred. Please try again.", true);
+            }
+        }
+        
+        // --- Event Listeners ---
+        
+        // 1. Get definition on button click
+        getDefinitionButton.addEventListener("click", fetchDefinition); 
+
+        // 2. Get definition on 'Enter' key press in the input field
+        wordInput.addEventListener("keypress", (event) => {
+            if (event.key === "Enter") {
+                fetchDefinition();
+            }
+        });
+        
+    </script>
+
+</body>
+
+</html>
